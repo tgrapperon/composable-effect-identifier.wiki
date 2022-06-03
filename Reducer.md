@@ -2,63 +2,6 @@
 
 ## Methods
 
-### `forEachNamespaced(state:action:environment:file:line:)`
-
-A version of `pullback(state:​action:​environment:​)` that transforms a reducer that works on
-an element into one namespaced reducer that works on an identified array of elements wrapped
-in `Identified`s.
-
-``` swift
-public func forEachNamespaced<GlobalState, GlobalAction, GlobalEnvironment, ID>(
-    state toLocalState: WritableKeyPath<
-      GlobalState, IdentifiedArrayOf<Identified<ID, State>>
-    >,
-    action toLocalAction: CasePath<GlobalAction, (ID, Action)>,
-    environment toLocalEnvironment: @escaping (GlobalEnvironment) -> Environment,
-    file: StaticString = #fileID,
-    line: UInt = #line
-  ) -> Reducer<GlobalState, GlobalAction, GlobalEnvironment> 
-```
-
-The wrapper's `Identified/id` is used to namespace the element's reducer.
-
-``` swift
-// Global domain that holds a collection of local domains:
-struct AppState { var todos: IdentifiedArrayOf<Todo> }
-enum AppAction { case todo(id: Todo.ID, action: TodoAction) }
-struct AppEnvironment { var mainQueue: AnySchedulerOf<DispatchQueue> }
-
-// A reducer that works on a local domain:
-let todoReducer = Reducer<Todo, TodoAction, TodoEnvironment> { ... }
-
-// Pullback the local todo reducer so that it works on all of the app domain:
-let appReducer = Reducer<AppState, AppAction, AppEnvironment>.combine(
-  todoReducer.forEach(
-    state: \.todos,
-    action: /AppAction.todo(id:action:),
-    environment: { _ in TodoEnvironment() }
-  ),
-  Reducer { state, action, environment in
-    ...
-  }
-)
-```
-
-Take care when combining `forEach(state:action:environment:file:line:)-gvte` reducers into
-parent domains, as order matters. Always combine
-`forEach(state:action:environment:file:line:)-gvte` reducers *before* parent reducers that
-can modify the collection.
-
-#### Parameters
-
-  - toLocalState: A key path that can get/set a collection of `State` elements inside `GlobalState`.
-  - toLocalAction: A case path that can extract/embed `(Collection.Index, Action)` from `GlobalAction`.
-  - toLocalEnvironment: A function that transforms `GlobalEnvironment` into `Environment`.
-
-#### Returns
-
-A reducer that works on `GlobalState`, `GlobalAction`, `GlobalEnvironment`.
-
 ### `namespace(_:)`
 
 Define an `EffectID` namespace for this reducer and all its descendents.
@@ -220,6 +163,63 @@ that can modify the dictionary.
 
   - toLocalState: A key path that can get/set a dictionary of `State` values inside `GlobalState`.
   - toLocalAction: A case path that can extract/embed `(Key, Action)` from `GlobalAction`.
+  - toLocalEnvironment: A function that transforms `GlobalEnvironment` into `Environment`.
+
+#### Returns
+
+A reducer that works on `GlobalState`, `GlobalAction`, `GlobalEnvironment`.
+
+### `forEachNamespaced(state:action:environment:file:line:)`
+
+A version of `pullback(state:​action:​environment:​)` that transforms a reducer that works on
+an element into one namespaced reducer that works on an identified array of elements wrapped
+in `Identified`s.
+
+``` swift
+public func forEachNamespaced<GlobalState, GlobalAction, GlobalEnvironment, ID>(
+    state toLocalState: WritableKeyPath<
+      GlobalState, IdentifiedArrayOf<Identified<ID, State>>
+    >,
+    action toLocalAction: CasePath<GlobalAction, (ID, Action)>,
+    environment toLocalEnvironment: @escaping (GlobalEnvironment) -> Environment,
+    file: StaticString = #fileID,
+    line: UInt = #line
+  ) -> Reducer<GlobalState, GlobalAction, GlobalEnvironment> 
+```
+
+The wrapper's `Identified/id` is used to namespace the element's reducer.
+
+``` swift
+// Global domain that holds a collection of local domains:
+struct AppState { var todos: IdentifiedArrayOf<Todo> }
+enum AppAction { case todo(id: Todo.ID, action: TodoAction) }
+struct AppEnvironment { var mainQueue: AnySchedulerOf<DispatchQueue> }
+
+// A reducer that works on a local domain:
+let todoReducer = Reducer<Todo, TodoAction, TodoEnvironment> { ... }
+
+// Pullback the local todo reducer so that it works on all of the app domain:
+let appReducer = Reducer<AppState, AppAction, AppEnvironment>.combine(
+  todoReducer.forEach(
+    state: \.todos,
+    action: /AppAction.todo(id:action:),
+    environment: { _ in TodoEnvironment() }
+  ),
+  Reducer { state, action, environment in
+    ...
+  }
+)
+```
+
+Take care when combining `forEach(state:action:environment:file:line:)-gvte` reducers into
+parent domains, as order matters. Always combine
+`forEach(state:action:environment:file:line:)-gvte` reducers *before* parent reducers that
+can modify the collection.
+
+#### Parameters
+
+  - toLocalState: A key path that can get/set a collection of `State` elements inside `GlobalState`.
+  - toLocalAction: A case path that can extract/embed `(Collection.Index, Action)` from `GlobalAction`.
   - toLocalEnvironment: A function that transforms `GlobalEnvironment` into `Environment`.
 
 #### Returns
